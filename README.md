@@ -84,7 +84,7 @@ After verified settlement, WHMCS records a normal invoice transaction. The simul
 
 <p align="center"><img src="docs/screenshots/invoice-paid-simulation.jpg" alt="Simulated WHMCS invoice with Paid status and native USD ledger" width="65%"></p>
 
-All admin screenshots were captured on December 26, 2026 from the private licensed WHMCS 9.1.3 development environment; the setup/settings screenshots use the translated Chinese display. Test invoices and simulated data only. Credentials are masked and internal callback addresses are omitted from screenshots.
+All admin screenshots were captured on December 26, 2026 from the private licensed WHMCS 9.1.3 development environment. Test invoices and simulated data only. Credentials are masked and internal callback addresses are omitted from screenshots.
 
 ## Supported stablecoins and networks
 
