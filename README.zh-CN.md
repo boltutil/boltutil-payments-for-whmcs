@@ -2,6 +2,8 @@
 
 [English](README.md) · 简体中文
 
+[**加入 BoltUtil Telegram 开发者社区**](https://t.me/boltutil_developers)
+
 BoltUtil WHMCS 插件面向 VPS、主机、域名、软件许可、在线订阅等数字服务商户。客户在 WHMCS 账单中选择 USDT 或 USDC 及网络，进入 BoltUtil 托管收银台支付；资金直接到达商户配置的收款钱包。经链上验证及签名回调确认后，插件通过 WHMCS 原生账单支付接口记录入账，后续开通和续费由 WHMCS 原有自动化流程处理。
 
 [**下载 0.2.0 Beta**](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v0.2.0-preview/boltutil-whmcs-0.2.0-preview.zip) · [版本说明](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/tag/v0.2.0-preview) · [官网](https://boltutil.com) · [接入文档](https://boltutil.com/developer-docs) · [价格](https://boltutil.com/pricing)

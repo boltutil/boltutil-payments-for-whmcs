@@ -2,6 +2,8 @@
 
 [English](README.md) · [简体中文](README.zh-CN.md)
 
+[**Join the BoltUtil Developers community on Telegram**](https://t.me/boltutil_developers)
+
 **Accept USDT and USDC payments for WHMCS invoices, hosting services, VPS, domains, software licences and digital subscriptions.**
 
 BoltUtil Payments for WHMCS is a free, open-source payment gateway module that connects WHMCS billing to [BoltUtil Hosted Checkout](https://boltutil.com/). It offers a branded stablecoin checkout, verified invoice settlement, payment records and reconciliation tools. Funds are sent directly to the merchant's configured wallet rather than held in a gateway balance.
