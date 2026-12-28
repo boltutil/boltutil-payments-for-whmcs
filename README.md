@@ -1,208 +1,69 @@
-# BoltUtil Payments for WHMCS — USDT & USDC Crypto Payment Gateway
+# BoltUtil USDT & USDC Payments for WHMCS
 
-[English](README.md) · [简体中文](README.zh-CN.md)
+Non-custodial USDT (Tether) and USDC (USD Coin) payment gateway for WHMCS, built for web hosting, VPS providers, domain registrars and SaaS. Customers choose a supported stablecoin and network, pay directly to the merchant’s configured wallet through BoltUtil Hosted Checkout, and WHMCS records verified payments automatically using native invoice accounting.
 
-[**Join the BoltUtil Developers community on Telegram**](https://t.me/boltutil_developers)
+[WHMCS Marketplace](https://marketplace.whmcs.com/product/9331-boltutil-usdt-usdc-payments-for-whmcs) · [Step-by-step integration guide](https://boltutil.com/insights/whmcs-usdt-usdc-payment-gateway-guide)
 
-**Accept USDT and USDC payments for WHMCS invoices, hosting services, VPS, domains, software licences and digital subscriptions.**
+**Version 1.0.0 — stable release.** Installation, checkout, a real 1 USDC Polygon payment, signed webhook processing and native invoice settlement were verified on licensed WHMCS 9.1.3 / PHP 8.3.38. Other versions and the full theme/provisioning matrix have not been certified; test your own staging configuration before live use. See [acceptance gates](docs/ACCEPTANCE.md). [简体中文](README.zh-CN.md).
 
-BoltUtil Payments for WHMCS is a free, open-source payment gateway module that connects WHMCS billing to [BoltUtil Hosted Checkout](https://boltutil.com/). It offers a branded stablecoin checkout, verified invoice settlement, payment records and reconciliation tools. Funds are sent directly to the merchant's configured wallet rather than held in a gateway balance.
+## What is implemented
 
-Customers choose a stablecoin and blockchain network, then pay with a supported connected wallet or use QR/manual transfer. BoltUtil monitors blockchain transactions and sends signed webhooks; the module independently verifies payment status before recording payment through WHMCS's native invoice-payment helper.
+- USD outstanding invoice balances, including existing partial payments and applied invoice credit. Minimum remaining balance: USD 1.00; amounts must have cent precision.
+- Merchant capabilities intersected with module network settings. USDT on up to six networks and USDC on up to five; the merchant must configure those wallets in BoltUtil. USDC is not offered on TRON. Base USDT is labelled **Bridged USDT** and BNB Smart Chain USDC **Binance-Peg USDC**.
+- An authenticated, responsive English/Chinese payment chooser with no template override or external JavaScript dependency. A small local script switches USDT/USDC network panels; without JavaScript all enabled routes remain available. Invoice views, email/PDF rendering and checkout GETs never create or settle payments.
+- The chooser follows Hosted Checkout's 520px light card, dark lightning-brand header, amount typography and neutral controls, including under a dark system preference. Its eight network/token image files are byte-identical copies of the current frontend checkout assets, bundled locally with their original provenance notices.
+- Immutable payment intents, stable create idempotency keys, interrupted-create recovery and per-invoice MySQL locks.
+- Timestamped raw-body HMAC verification, independent merchant-authenticated payment lookup, amount/asset/network binding, durable event deduplication and native WHMCS receipt checks.
+- Native `addInvoicePayment()` integration; WHMCS remains responsible for its configured service provisioning and renewals. Provider fees and token matching offsets never change the saved USD ledger amount.
+- A companion administrator addon with searchable, filtered, paginated payment attempts, safe payment references and protected rechecks. A read-only connection test checks saved credentials and available routes, not end-to-end webhook delivery. Local cron recovery status reports recent runs and due attempts.
+- Branded checkout, gateway settings, payment records and scoped native billing pages. Native controls and financial logic remain owned by WHMCS.
 
-[![Version](https://img.shields.io/badge/release-1.0.0-green)](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/tag/v1.0.0)
-[![License](https://img.shields.io/badge/license-GPL--2.0--or--later-green)](LICENSE)
-[![Tokens](https://img.shields.io/badge/stablecoins-USDT%20%7C%20USDC-teal)](#supported-stablecoins-and-networks)
+## Deliberate limits
 
-[**Download v1.0.0**](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v1.0.0/boltutil-whmcs-1.0.0.zip) · [Release notes](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/tag/v1.0.0) · [Developer documentation](https://boltutil.com/developer-docs) · [Plans and pricing](https://boltutil.com/pricing) · [Support](mailto:support@boltutil.com)
+This is an invoice gateway, not a server provisioning module. Every invoice, including renewals, requires a customer-authorised payment. There is no automatic debit, saved wallet mandate, automatic refund, FX conversion, testnet mode or card processing. Non-USD client accounts and WHMCS gateway currency conversion are unsupported. This version supports `bt_live_` credentials and the latest active `whsec_` webhook secret; `btint_` integration credentials are unsupported.
 
-> **Stable release 1.0.0:** verified on licensed WHMCS 9.1.3 / PHP 8.3.38, including a real 1 USDC Polygon payment, signed webhook delivery and native invoice settlement. Other WHMCS versions, themes and merchant-specific automation need separate staging validation.
+Cancelled/failed, exceptional, changed or uncertain payments require manual investigation. A REVIEW attempt cannot be forced paid from this addon. If core payment hooks may have run but no native receipt is visible, automatic replay is stopped to avoid duplicate provisioning. This trades automatic recovery for safe manual review in uncertain cases; it is not an exactly-once guarantee for external provisioning side effects.
 
-## Why BoltUtil?
+## Requirements and installation
 
-| Feature | Benefit for hosting and digital-service businesses |
-| --- | --- |
-| Non-custodial stablecoin payments | Receive payments directly in your own configured wallet; no wallet private key or recovery phrase required by this module. |
-| USDT & USDC | Offer familiar dollar-denominated stablecoins on six blockchain networks and up to eleven routes. |
-| Hosted crypto checkout | Customers choose their currency and network, then confirm payment with a supported wallet or transfer manually. |
-| Automatic invoice reconciliation | Verified payment updates the native WHMCS invoice; normal configured WHMCS provisioning and renewal logic stays in WHMCS. |
-| Branded merchant experience | Consistent checkout, four-step setup guide, network toggles, payment records and scoped billing-page styling. |
-| Connection diagnostics | Check saved gateway settings, API access, wallet routes and the installed webhook handler without creating an order. |
-| Payment records & recovery | Search, filter, inspect and recheck attempts; view bounded cron reconciliation and backlog. |
-| Free module | GPL-2.0-or-later software, versioned install ZIP and source. BoltUtil service and blockchain fees are separate. |
+- Tested live payment environment: **WHMCS 9.1.3 / PHP 8.3.38**. WHMCS 8.13 and other 9.x versions are not claimed as tested.
+- 64-bit PHP 8.2+, cURL with working TLS verification, JSON, PDO MySQL; InnoDB for invoice, transaction, client, currency and module tables; MySQL advisory-lock support on the same primary database connection.
+- A configured HTTPS WHMCS System URL, an active BoltUtil merchant account, a LIVE API key and active merchant webhook. Module source is free under GPL-2.0-or-later; BoltUtil service fees/quotas and blockchain fees remain separate and depend on the merchant's plan and payment route. No fixed service pricing is promised by this module.
 
-## Checkout screenshots
+1. Back up your staging installation and database. Unzip the release package and copy `modules/` and `includes/` into the WHMCS root. It adds only module-specific files; do not replace the entire directories.
+2. Under **System Settings → Addon Modules**, activate **BoltUtil Payment Records**, and grant access only to the appropriate administrator roles. Activation creates three `mod_boltutil_*` tables. It checks transactional core tables but never changes them.
+3. Under **System Settings → Payment Gateways**, activate **BoltUtil — USDT & USDC**. Save the `bt_live_` API key and the signing secret of your **latest ACTIVE webhook configuration**, using WHMCS's password fields. Never put credentials in a downloadable ZIP, URL or source file.
+4. Register this public HTTPS callback in the BoltUtil merchant dashboard, replacing the example base URL with the configured WHMCS System URL, including any installation subdirectory:
 
-**USDT and USDC network selection** — the actual checkout template with synthetic payment data. No payment is created by this preview.
+   `https://billing.example.com/modules/gateways/callback/boltutil.php`
 
-<p align="center">
-  <img src="docs/screenshots/checkout-usdt.jpg" alt="WHMCS USDT payment gateway: TRC20, ERC20, BEP20, Polygon, Solana and Base" width="44%">
-  <img src="docs/screenshots/checkout-usdc.jpg" alt="WHMCS USDC payment gateway: Ethereum, BNB Smart Chain, Polygon, Solana and Base" width="44%">
-</p>
+   Public Payment API creation binds the merchant's active webhook; this module cannot override it per request. The API and callback use that configuration's secret. **Use a dedicated merchant/webhook configuration if the same account also serves WooCommerce or another integration: changing the active webhook can redirect their future notifications.**
+5. Enable the required networks (and USDC if needed). Make sure the corresponding merchant wallets and global routes are active. Disable **Convert To For Processing** for this gateway. Create/use a USD client account and invoice. In the gateway settings, open the connection test in BoltUtil Payment Records and verify the saved credentials and enabled routes. A valid callback URL does not prove that BoltUtil can reach it; test delivery separately.
+6. Ensure the normal WHMCS system cron is running, preferably every five minutes. View the last run and due backlog in BoltUtil Payment Records. `AfterCronJob` checks at most five due attempts per invocation, stopping between attempts after a 90-second budget. A single in-progress recovery may finish after that budget; individual API calls time out after 15 seconds. This is recovery, not a replacement for signed callbacks.
+7. Complete [licensed staging acceptance](docs/ACCEPTANCE.md) before any production use. This project does not contain WHMCS, its licence, or its encrypted core.
 
-### BoltUtil Hosted Checkout
+If this merchant currently has only one active webhook shared across sites, resolve that routing arrangement before enabling this module. Do not change existing production webhook settings merely to run isolated tests.
 
-Customers review the exact token amount and receiving network. On supported devices and wallets, the quick-payment option fills the transaction details before the customer reviews and signs. Alternatively, customers may scan a QR code or copy the receiving address and amount. QR capabilities differ by wallet; always check token, network and exact amount before sending.
+## Operations, privacy and removal
 
-<p align="center">
-  <img src="docs/screenshots/hosted-wallet.jpg" alt="Illustrative BoltUtil hosted checkout with connected-wallet payment" width="47%">
-  <img src="docs/screenshots/hosted-qr.jpg" alt="Illustrative BoltUtil hosted checkout with QR and manual transfer instructions" width="47%">
-</p>
+The addon shows invoice/attempt and payment references, saved USD balance, checkout token amount (not funds received), selected asset/network, remote/local status, timestamps and a controlled review reason. Search/filter and pagination do not change any payment state. It does not display API secrets or hosted-checkout URLs. `Recheck` verifies remote status and all invoice checks; it cannot override a REVIEW state without a matching native receipt. See [operations](docs/OPERATIONS.md).
 
-<p align="center">
-  <img src="docs/screenshots/hosted-confirming.jpg" alt="Illustrative crypto payment confirmation in progress" width="47%">
-  <img src="docs/screenshots/hosted-confirmed.jpg" alt="Illustrative stablecoin payment confirmed screen" width="47%">
-</p>
+Only payment identifiers, selected route, USD amount and a success URL containing the invoice ID are sent to BoltUtil by the module. It does not send WHMCS names, addresses or email. BoltUtil and network providers can observe the request IP and the hosted checkout session; your site's normal analytics and WHMCS logs are outside this module. Local tables store identifiers, amount snapshots, checkout URLs and create payloads for recovery; treat database backups as confidential. HMAC secrets stay in WHMCS gateway settings. Module transaction logs use an explicit allowlist and exclude raw requests, headers and credentials.
 
-The Hosted Checkout images are **illustrative demo states**, with fictional amounts, identifiers and receiving information. They are not live payment requests, real transactions or proof of the WHMCS webhook test. Do not scan or pay a screenshot.
+Deactivate the companion addon to pause **new payments and scheduled recovery**. Existing callbacks still work while gateway files, settings, native helpers and ledger remain present. Resolve pending payments first, then deactivate the gateway and remove module files. Deactivation never drops tables. Archive payment/accounting records according to your own retention policy; the module does not automatically delete financial history. No front-end build or external JavaScript CDN is required.
 
-## Merchant administration
+## Local tests and packaging
 
-### Guided setup and network settings
-
-The plugin adds a guided configuration experience to WHMCS's native gateway settings. Set up your API credentials, receiving wallets and signed callback, then enable the desired networks. The interface preserves native WHMCS settings and payment logic.
-
-![BoltUtil WHMCS setup guide in the development installation](docs/screenshots/setup-guide.jpg)
-
-![WHMCS gateway settings and network toggles, credentials masked](docs/screenshots/gateway-settings.jpg)
-
-### Connection diagnostics
-
-A read-only test verifies saved settings and authenticated BoltUtil capabilities, lists eligible token/network routes and checks the local callback handler. It does not create payments or verify inbound webhook reachability.
-
-![BoltUtil connection diagnostics showing eleven available routes and private webhook reachability warning](docs/screenshots/connection-diagnostics.jpg)
-
-### Payment records and automatic reconciliation
-
-Search by invoice, attempt, payment or external order ID; filter by local status, inspect attempt details and recheck remote status. Scheduled recovery uses the normal WHMCS system cron and reports its latest run and backlog.
-
-![WHMCS BoltUtil payment records with payment statuses, search and filters](docs/screenshots/payment-records.jpg)
-
-![BoltUtil automatic reconciliation status and backlog](docs/screenshots/automatic-reconciliation.jpg)
-
-### Native WHMCS invoice settlement
-
-After verified settlement, WHMCS records a normal invoice transaction. The simulated development case below shows a paid invoice and zero remaining USD balance; it does not represent a real blockchain payment or completed live callback.
-
-<p align="center"><img src="docs/screenshots/invoice-paid-simulation.jpg" alt="Simulated WHMCS invoice with Paid status and native USD ledger" width="65%"></p>
-
-All admin screenshots were captured on December 26, 2026 from the private licensed WHMCS 9.1.3 development environment. Test invoices and simulated data only. Credentials are masked and internal callback addresses are omitted from screenshots.
-
-## Supported stablecoins and networks
-
-| Blockchain network | USDT (Tether) | USDC |
-| --- | --- | --- |
-| TRON (TRC20) | USDT | Not supported |
-| Ethereum (ERC20) | USDT | Native USDC |
-| BNB Smart Chain (BEP20) | USDT | Binance-Peg USDC |
-| Polygon PoS | USDT | Native USDC |
-| Solana | USDT | Native USDC |
-| Base | Bridged USDT | Native USDC |
-
-The available routes depend on BoltUtil service availability, active merchant wallet configuration and your gateway settings. Token variants are not interchangeable. For new integrations, BNB Smart Chain (BEP20) is often a practical starting point for low network fees; Ethereum (ERC20) is useful for customers already holding stablecoins there. Actual blockchain fees depend on network conditions and the payment method.
-
-## Install the WHMCS module
-
-1. Download the [versioned installation package](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v1.0.0/boltutil-whmcs-1.0.0.zip). Do **not** use GitHub's automatically generated source archive as an installation ZIP. [SHA-256 manifest](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v1.0.0/SHA256SUMS).
-2. Back up your staging WHMCS filesystem and database. Extract the ZIP and merge its `modules/` and `includes/` directories into the WHMCS root. Do not overwrite entire core directories.
-3. Open **System Settings → Addon Modules**, activate **BoltUtil Payment Records**, and grant the appropriate administrator roles access. The addon creates three dedicated tables without modifying core schemas.
-4. Open **System Settings → Payment Gateways** (or Apps & Integrations in your WHMCS version) and activate **BoltUtil — USDT & USDC**.
-5. Configure the gateway as described below. Use staging and one dedicated merchant configuration for testing.
-
-### System requirements
-
-- 64-bit PHP 8.2 or newer, supported by your WHMCS release; PHP cURL with verified TLS, JSON and PDO MySQL.
-- Transactional InnoDB tables and MySQL advisory locks on the primary database connection.
-- A properly configured HTTPS WHMCS System URL, normally reachable from BoltUtil for live callback delivery.
-- A BoltUtil merchant account and active receiving wallet(s).
-- **USD** client accounts and invoices, minimum remaining balance USD 1.00, with cent precision. Disable **Convert To For Processing**.
-- WHMCS 9.1.3 / PHP 8.3.38 was tested end-to-end, including real Polygon USDC payment and signed webhook settlement. Earlier versions and other 9.x builds have not completed the full acceptance matrix.
-
-## Configure in five steps
-
-1. **Register a BoltUtil merchant account** at [boltutil.com](https://boltutil.com/).
-2. **Configure receiving wallets and API access.** Create a LIVE key beginning with `bt_live_` in [API Keys](https://boltutil.com/dashboard/api-keys). Add active receiving addresses for each chain under [Wallets](https://boltutil.com/dashboard/wallets). Never enter your private keys or mnemonic recovery words.
-3. **Set up a signed callback.** Copy the automatically generated webhook URL from the gateway settings and register it in [Webhooks](https://boltutil.com/dashboard/webhooks). Its format is:
-
-   ```text
-   https://billing.example.com/modules/gateways/callback/boltutil.php
-   ```
-
-   Include the WHMCS installation subdirectory if applicable. Save the latest active signing secret (`whsec_`) for the same merchant. Use a dedicated merchant/webhook arrangement if another integration, such as WooCommerce, uses the account: changing the merchant's active webhook can affect future orders on that integration.
-4. **Save the WHMCS settings.** Enter both credentials into the masked password fields, enable the desired token/network combinations, display the gateway on the order form and save. Use USD invoices and disable currency conversion.
-5. **Verify the integration.** Run the read-only connection diagnostic. Make sure the official WHMCS system cron runs regularly (five minutes recommended). On authorised staging, verify a small real payment, signed webhook, single USD invoice transaction, final Paid status and any intended WHMCS provisioning or renewal behavior before live sales.
-
-## How a WHMCS crypto payment works
-
-```text
-Customer opens unpaid USD invoice
-             ↓
-Selects USDT or USDC and network
-             ↓
-BoltUtil Hosted Checkout (exact token amount and receiving address)
-             ↓
-Wallet signature / QR or manual transfer → on-chain verification
-             ↓
-Signed webhook + independent merchant API status check
-             ↓
-Native WHMCS invoice transaction and Paid status
-             ↓
-Normal configured WHMCS service provisioning / renewal
+```sh
+docker run --rm --network none -v "$PWD:/work:ro" -w /work php:8.3-cli-alpine php tests/run.php
+docker build -t boltutil-whmcs-tests:php83 -f tools/Dockerfile.tests .
+sh tools/test-mysql.sh
+python3 tools/build.py
+python3 tools/check.py
 ```
 
-The exact checkout token amount may differ from the USD invoice amount due to matching offsets. Always pay the exact displayed stablecoin amount on the specified network; do not round it or subtract a withdrawal fee. The module records the saved USD invoice balance, not the raw token transfer amount. A wallet transaction ID or browser return alone is **not** evidence of a completed payment.
+See [local testing](docs/LOCAL_TESTING.md) for the full offline suite, adapter stubs and local preview workflow. `dist/boltutil-whmcs-1.0.0.zip` is the stable installation package, with a SHA-256 manifest. Tests use fake transport and a disposable SQLite/MySQL ledger, not live payment endpoints. A distribution check and source-based listing check do not replace real WHMCS testing.
 
-### Reliability and security
+Marketplace description and metadata drafts are under `marketplace/`. Complete the licensed compatibility checks, set up the support group and verify the public direct ZIP download before submitting. The listing can include up to three optional screenshots from Six or Twenty-One.
 
-- Immutable payment intents and stable idempotency keys reduce duplicate checkout creation.
-- Timestamped raw-body HMAC verification and independently authenticated payment lookup bind the payment to its invoice, token, network and amount.
-- Durable event/transaction deduplication and per-invoice MySQL locks help prevent duplicate native invoice accounting.
-- Pending attempts are rechecked through bounded WHMCS cron recovery. Irregular amounts, conflicts, uncertain native side effects and other exceptions require review; no forced paid action is provided.
-- API keys and webhook secrets are stored through native WHMCS gateway settings. No wallet seed phrase or private key is requested. Logs exclude raw signed requests and secrets.
-- For operations and review states, read [Payment states and operations](docs/OPERATIONS.md).
-
-## FAQ
-
-**Can I accept USDT for VPS hosting, domains, VPN subscriptions or digital products?**
-
-Yes, for supported USD-denominated WHMCS invoices. The module records payment; provisioning remains the responsibility of the merchant's configured WHMCS products and automation.
-
-**Are recurring invoices supported?**
-
-Customers can pay renewal invoices with stablecoins. This is not an automatic recurring wallet debit; every payment requires customer authorization.
-
-**Does the module hold my customers' funds?**
-
-No. Payments go directly to the receiving wallet configured by the merchant in BoltUtil.
-
-**Does the plugin support automatic refunds or other currencies?**
-
-No. This module does not initiate refunds, FX quotes, automatic wallet debits or testnet payments. Only USD invoices are supported.
-
-**Can customers switch network after creating a payment?**
-
-A created payment is bound to its selected route. Do not pay again if a transfer was already sent. An expired order can still have a previously on-time transfer detected; contact the merchant and reconcile it before arranging a replacement payment.
-
-**Is the module free?**
-
-The module is free and open-source under GPL-2.0-or-later. BoltUtil service allowances, subscription options and fees depend on your plan and payment route. Network and exchange withdrawal fees are separate. See [current pricing](https://boltutil.com/pricing).
-
-**What about a lost or delayed callback?**
-
-Check the payment record, verify the merchant payment and use the protected recheck function or normal scheduled reconciliation. Do not mark invoices paid solely because the customer returned from checkout.
-
-**Is it production-certified by WHMCS?**
-
-No. This is an independent third-party stable release, tested end-to-end on licensed WHMCS 9.1.3 / PHP 8.3.38. It is not a WHMCS certification; test your own version, theme and provisioning configuration before production use.
-
-## Support and development
-
-- [BoltUtil website](https://boltutil.com)
-- [Payment API and developer documentation](https://boltutil.com/developer-docs)
-- [GitHub Issues](https://github.com/boltutil/boltutil-payments-for-whmcs/issues) for module feedback
-- [Developer discussions](https://github.com/boltutil/boltutil/discussions)
-- Email [support@boltutil.com](mailto:support@boltutil.com) for integration assistance.
-
-Never include secrets, private keys, customer data or full signed request headers in a public issue. Report security concerns privately by email.
-
-The installable ZIP contains the module's source, installation documentation and licence. The repository homepage documents the module and links to these versioned packages. See [CHANGELOG](CHANGELOG.md) and [LICENSE](LICENSE). WHMCS and token/network names identify compatible third-party integrations; no endorsement is implied.
+Copyright 2026 BoltUtil. WHMCS, token and network names belong to their respective owners; no endorsement is implied.
