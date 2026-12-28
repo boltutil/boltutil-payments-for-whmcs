@@ -10,13 +10,13 @@ BoltUtil Payments for WHMCS is a free, open-source payment gateway module that c
 
 Customers choose a stablecoin and blockchain network, then pay with a supported connected wallet or use QR/manual transfer. BoltUtil monitors blockchain transactions and sends signed webhooks; the module independently verifies payment status before recording payment through WHMCS's native invoice-payment helper.
 
-[![Version](https://img.shields.io/badge/release-0.2.0%20Beta-blue)](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/tag/v0.2.0-preview)
+[![Version](https://img.shields.io/badge/release-1.0.0-green)](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/tag/v1.0.0)
 [![License](https://img.shields.io/badge/license-GPL--2.0--or--later-green)](LICENSE)
 [![Tokens](https://img.shields.io/badge/stablecoins-USDT%20%7C%20USDC-teal)](#supported-stablecoins-and-networks)
 
-[**Download v0.2.0 Beta**](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v0.2.0-preview/boltutil-whmcs-0.2.0-preview.zip) · [Release notes](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/tag/v0.2.0-preview) · [Developer documentation](https://boltutil.com/developer-docs) · [Plans and pricing](https://boltutil.com/pricing) · [Support](mailto:support@boltutil.com)
+[**Download v1.0.0**](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v1.0.0/boltutil-whmcs-1.0.0.zip) · [Release notes](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/tag/v1.0.0) · [Developer documentation](https://boltutil.com/developer-docs) · [Plans and pricing](https://boltutil.com/pricing) · [Support](mailto:support@boltutil.com)
 
-> **Beta release:** basic checkout, API access, simulated invoice settlement and cron recovery were exercised on licensed WHMCS 9.1.3 / PHP 8.3. Live signed webhook delivery and the full compatibility matrix remain pending. Test on staging before accepting real customer payments.
+> **Stable release 1.0.0:** verified on licensed WHMCS 9.1.3 / PHP 8.3.38, including a real 1 USDC Polygon payment, signed webhook delivery and native invoice settlement. Other WHMCS versions, themes and merchant-specific automation need separate staging validation.
 
 ## Why BoltUtil?
 
@@ -33,7 +33,7 @@ Customers choose a stablecoin and blockchain network, then pay with a supported 
 
 ## Checkout screenshots
 
-**USDT and USDC network selection** — the actual v0.2.0 checkout template with synthetic payment data. No payment is created by this preview.
+**USDT and USDC network selection** — the actual checkout template with synthetic payment data. No payment is created by this preview.
 
 <p align="center">
   <img src="docs/screenshots/checkout-usdt.jpg" alt="WHMCS USDT payment gateway: TRC20, ERC20, BEP20, Polygon, Solana and Base" width="44%">
@@ -103,7 +103,7 @@ The available routes depend on BoltUtil service availability, active merchant wa
 
 ## Install the WHMCS module
 
-1. Download the [versioned installation package](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v0.2.0-preview/boltutil-whmcs-0.2.0-preview.zip). Do **not** use GitHub's automatically generated source archive as an installation ZIP. [SHA-256 manifest](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v0.2.0-preview/SHA256SUMS).
+1. Download the [versioned installation package](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v1.0.0/boltutil-whmcs-1.0.0.zip). Do **not** use GitHub's automatically generated source archive as an installation ZIP. [SHA-256 manifest](https://github.com/boltutil/boltutil-payments-for-whmcs/releases/download/v1.0.0/SHA256SUMS).
 2. Back up your staging WHMCS filesystem and database. Extract the ZIP and merge its `modules/` and `includes/` directories into the WHMCS root. Do not overwrite entire core directories.
 3. Open **System Settings → Addon Modules**, activate **BoltUtil Payment Records**, and grant the appropriate administrator roles access. The addon creates three dedicated tables without modifying core schemas.
 4. Open **System Settings → Payment Gateways** (or Apps & Integrations in your WHMCS version) and activate **BoltUtil — USDT & USDC**.
@@ -116,7 +116,7 @@ The available routes depend on BoltUtil service availability, active merchant wa
 - A properly configured HTTPS WHMCS System URL, normally reachable from BoltUtil for live callback delivery.
 - A BoltUtil merchant account and active receiving wallet(s).
 - **USD** client accounts and invoices, minimum remaining balance USD 1.00, with cent precision. Disable **Convert To For Processing**.
-- WHMCS 9.1.3 / PHP 8.3 was used for basic licensed smoke tests. Earlier versions and other 9.x builds have not completed the full acceptance matrix.
+- WHMCS 9.1.3 / PHP 8.3.38 was tested end-to-end, including real Polygon USDC payment and signed webhook settlement. Earlier versions and other 9.x builds have not completed the full acceptance matrix.
 
 ## Configure in five steps
 
@@ -177,7 +177,7 @@ No. Payments go directly to the receiving wallet configured by the merchant in B
 
 **Does the plugin support automatic refunds or other currencies?**
 
-No. This beta does not initiate refunds, FX quotes, automatic wallet debits or testnet payments. Only USD invoices are supported.
+No. This module does not initiate refunds, FX quotes, automatic wallet debits or testnet payments. Only USD invoices are supported.
 
 **Can customers switch network after creating a payment?**
 
@@ -193,7 +193,7 @@ Check the payment record, verify the merchant payment and use the protected rech
 
 **Is it production-certified by WHMCS?**
 
-No. This is an independent third-party Beta release; basic licensed development testing is complete, but the full licensed compatibility matrix and real signed webhook acceptance remain pending.
+No. This is an independent third-party stable release, tested end-to-end on licensed WHMCS 9.1.3 / PHP 8.3.38. It is not a WHMCS certification; test your own version, theme and provisioning configuration before production use.
 
 ## Support and development
 
